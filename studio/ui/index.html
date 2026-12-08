@@ -1042,6 +1042,7 @@ function openTab(name) {
     ["import", "Keyword"],
     ["pkg", "Keyword"],
     ["official", "Keyword"],
+    ["let", "Keyword"],
     ["if", "Keyword"],
     ["else", "Keyword"],
     ["for", "Keyword"],
@@ -1064,7 +1065,7 @@ function openTab(name) {
   }
 
   function colorize(source) {
-    const token = /\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:import|pkg|official|if|else|for|while|function|return|true|false|null)\b|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*(?=\s*\()|[+\-*\/%=<>!]+/g;
+    const token = /\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:import|pkg|official|let|if|else|for|while|function|return|true|false|null)\b|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*(?=\s*\()|[+\-*\/%=<>!]+/g;
 
     let result = "";
     let last = 0;
@@ -1079,7 +1080,7 @@ function openTab(name) {
       if (value.startsWith("//")) cls = "hl-comment";
       else if (value.startsWith('"') || value.startsWith("'"))
         cls = "hl-string";
-      else if (/^(import|pkg|official|if|else|for|while|function|return|true|false|null)$/.test(value))
+      else if (/^(import|pkg|official|let|if|else|for|while|function|return|true|false|null)$/.test(value))
         cls = "hl-keyword";
       else if (/^\d/.test(value)) cls = "hl-number";
       else if (/^[A-Za-z_]/.test(value)) cls = "hl-function";
@@ -1331,7 +1332,7 @@ function openTab(name) {
 
     const commands = [
         "print", "window", "canvas", "background", "color", "text", "present",
-        "import", "pkg", "official",
+        "import", "pkg", "official", "let",
         "if", "else", "for", "while",
         "function", "return",
         "true", "false", "null"
