@@ -1,0 +1,59 @@
+print("=== HYDRO v0.7.1 SCRIPT TEST ===")
+
+# 1. Variables
+let name = "Hydro"
+let version = "0.7.1"
+print(name)
+print(version)
+
+# 2. Dictionary
+let user = map("name", "Ice", "level", 7)
+print(keys(user))
+print(has_key(user, "name"))
+
+# 3. String
+let message = "Hydro Runtime"
+print(contains(message, "Runtime"))
+print(find(message, "Runtime"))
+print(replace(message, "Runtime", "Language"))
+
+# 4. Collection
+let numbers = [1, 2, 3, 4, 5]
+print(map(numbers, x => x * 2))
+print(filter(numbers, x => x > 2))
+print(enumerate(numbers))
+
+# 5. Math
+print(gcd(24, 36))
+print(lcm(4, 6))
+print(sin(0))
+print(cos(0))
+
+# 6. Function
+fn square(x) {
+    return x * x
+}
+print(square(9))
+
+# 7. Class and Object
+class Player {
+    fn init(self, name) {
+        self.name = name
+    }
+}
+let player = new Player("Hydro")
+print(player.name)
+
+# 8. Type
+print(type(123))
+print(type("Hello"))
+
+# 9. File System
+write_file("hydro_test.txt", "Hydro file test")
+print(file_exists("hydro_test.txt"))
+print(read_file("hydro_test.txt"))
+
+# 10. Date & Time
+print(now())
+
+print("=== TEST FINISHED ===")

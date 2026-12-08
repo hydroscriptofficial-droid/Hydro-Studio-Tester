@@ -1,0 +1,789 @@
+,<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#171b23">
+<title>Hydro Studio</title>
+
+<style>
+:root {
+  --bg:#17191e;
+  --panel:#1e2128;
+  --border:#303540;
+  --text:#d9dee8;
+  --muted:#858d9b;
+  --cyan:#28b9e6;
+}
+
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  height:100vh;
+  overflow:hidden;
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,sans-serif;
+}
+
+/* STARTUP REQUIREMENTS */
+
+#gate {
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  background:#171b23;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+}
+
+.gate-card {
+  width:100%;
+  max-width:440px;
+  text-align:center;
+}
+
+.gate-logo {
+  color:var(--cyan);
+  font-size:38px;
+  font-weight:750;
+  margin-bottom:20px;
+}
+
+.gate-title {
+  font-size:23px;
+  font-weight:700;
+  margin-bottom:12px;
+}
+
+.gate-desc {
+  color:#aab4c4;
+  font-size:14px;
+  line-height:1.7;
+}
+
+.gate-status {
+  margin:22px 0;
+  padding:15px;
+  background:#242a34;
+  border:1px solid #3a4351;
+  border-radius:8px;
+  font-size:13px;
+  line-height:2;
+}
+
+.ok { color:#58d69a; }
+.fail { color:#ff7777; }
+
+.gate-button {
+  width:100%;
+  padding:13px;
+  background:#168eb8;
+  color:white;
+  border:0;
+  border-radius:7px;
+  font-size:14px;
+  font-weight:700;
+}
+
+.gate-button:disabled {
+  background:#3a414d;
+  color:#858d9b;
+}
+
+/* SPLASH */
+
+#splash {
+  position:fixed;
+  inset:0;
+  z-index:20;
+  background:#171b23;
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  opacity:1;
+  transition:opacity .5s;
+}
+
+.logo {
+  width:110px;
+  height:110px;
+  margin-bottom:22px;
+}
+
+.logo svg { width:100%; height:100%; }
+
+.brand {
+  font-size:55px;
+  font-weight:500;
+  letter-spacing:-3px;
+}
+
+.loading {
+  width:100px;
+  height:3px;
+  background:#303945;
+  margin-top:55px;
+  overflow:hidden;
+}
+
+.loading:after {
+  content:"";
+  display:block;
+  height:100%;
+  width:40%;
+  background:var(--cyan);
+  animation:load 1.2s infinite;
+}
+
+@keyframes load {
+  from { transform:translateX(-100%); }
+  to { transform:translateX(260%); }
+}
+
+/* APP */
+
+#app {
+  display:flex;
+  flex-direction:column;
+  height:100vh;
+  opacity:0;
+  transition:opacity .5s;
+}
+
+.topbar {
+  height:48px;
+  flex-shrink:0;
+  display:flex;
+  align-items:center;
+  padding:0 15px;
+  background:#1b1d22;
+  border-bottom:1px solid var(--border);
+  gap:18px;
+}
+
+.app-name {
+  font-size:14px;
+  font-weight:650;
+  color:#f2f4f7;
+}
+
+.top-search {
+  margin:auto;
+  width:min(42%,440px);
+  padding:7px 12px;
+  border:1px solid #3a3e48;
+  border-radius:7px;
+  text-align:center;
+  color:var(--muted);
+  font-size:13px;
+}
+
+.top-icons {
+  display:flex;
+  gap:15px;
+  color:#b4bdca;
+}
+
+.workspace {
+  display:flex;
+  flex:1;
+  min-height:0;
+}
+
+.activity {
+  width:48px;
+  flex-shrink:0;
+  background:#1b1d22;
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding-top:14px;
+  gap:23px;
+  color:#818b9a;
+  font-size:21px;
+}
+
+.activity .selected {
+  color:white;
+  border-left:2px solid var(--cyan);
+  width:100%;
+  text-align:center;
+}
+
+.sidebar {
+  width:215px;
+  flex-shrink:0;
+  background:var(--panel);
+  border-right:1px solid var(--border);
+}
+
+.side-title {
+  padding:17px 16px;
+  font-size:11px;
+  letter-spacing:1px;
+  color:#aab2c0;
+}
+
+.project {
+  padding:5px 14px;
+  font-size:12px;
+  font-weight:bold;
+  color:#dfe5ef;
+}
+
+.file,.folder {
+  padding:8px 12px 8px 28px;
+  font-size:12px;
+  color:#aab3c2;
+  cursor:pointer;
+}
+
+.folder { padding-left:14px; }
+
+.file:hover,.file.active {
+  background:#303641;
+  color:white;
+}
+
+.editor-area {
+  display:flex;
+  flex-direction:column;
+  flex:1;
+  min-width:0;
+}
+
+.tabs {
+  height:42px;
+  flex-shrink:0;
+  display:flex;
+  background:#20232a;
+  border-bottom:1px solid var(--border);
+  overflow-x:auto;
+}
+
+.tab {
+  padding:11px 17px;
+  font-size:12px;
+  white-space:nowrap;
+  color:#9ca5b4;
+  border-right:1px solid var(--border);
+  cursor:pointer;
+}
+
+.tab.active {
+  color:white;
+  background:var(--bg);
+  border-top:2px solid var(--cyan);
+}
+
+.editor {
+  flex:1;
+  display:flex;
+  min-height:0;
+  position:relative;
+  overflow:hidden;
+  background:var(--bg);
+}
+
+.code {
+  flex:1;
+  overflow:auto;
+  padding:18px 0;
+  font:13px/1.5 "Consolas",monospace;
+  white-space:pre;
+}
+
+.line {
+  display:flex;
+  min-height:19.5px;
+}
+
+.line:hover { background:#20242b; }
+
+.number {
+  width:48px;
+  flex-shrink:0;
+  text-align:right;
+  padding-right:15px;
+  color:#596273;
+  user-select:none;
+}
+
+.source { padding-left:12px; }
+.tag { color:#56b6d9; }
+.attr { color:#9cdcfe; }
+.string { color:#ce9178; }
+.keyword { color:#c586c0; }
+.comment { color:#6a9955; }
+.function { color:#dcdcaa; }
+
+.minimap {
+  width:55px;
+  padding:14px 7px;
+  opacity:.35;
+  overflow:hidden;
+}
+
+.mini-line {
+  height:3px;
+  margin:3px 0;
+  background:#7a8799;
+  border-radius:2px;
+}
+
+.tooltip {
+  position:absolute;
+  top:120px;
+  left:180px;
+  width:330px;
+  background:#292d36;
+  border:1px solid #444b58;
+  border-radius:6px;
+  padding:12px;
+  box-shadow:0 5px 20px #0007;
+  font-size:12px;
+  line-height:1.6;
+  color:#d7dce5;
+  pointer-events:none;
+}
+
+.tooltip small {
+  display:block;
+  margin-top:7px;
+  color:#8bc9a8;
+  font-style:italic;
+}
+
+.suggestion {
+  position:absolute;
+  top:185px;
+  left:170px;
+  width:225px;
+  background:#252a34;
+  border:1px solid #424b5b;
+  box-shadow:0 8px 25px #0008;
+  border-radius:5px;
+  font-size:12px;
+}
+
+.suggestion-title {
+  padding:9px;
+  color:#a8b4c5;
+  border-bottom:1px solid #3a414e;
+}
+
+.suggest-item {
+  padding:9px 12px;
+  color:#dce4f1;
+}
+
+.suggest-item.active { background:#164c70; }
+.suggest-item span { color:var(--cyan); margin-right:8px; }
+
+.statusbar {
+  height:25px;
+  flex-shrink:0;
+  background:#087eaa;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 10px;
+  color:white;
+  font-size:10px;
+}
+
+.status-right {
+  display:flex;
+  gap:13px;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:650px) {
+  .top-search { display:none; }
+  .topbar { justify-content:space-between; }
+  .sidebar { width:145px; }
+  .activity { width:38px; }
+  .minimap { display:none; }
+  .code { font-size:11px; }
+  .number { width:34px; padding-right:9px; }
+  .suggestion { left:75px; width:200px; }
+  .tooltip { left:70px; width:240px; }
+}
+
+@media(max-width:380px) {
+  .sidebar { display:none; }
+}
+</style>
+
+<style>
+/* HYDRO_LINE_HEIGHT_SETTINGS */
+.code {
+  line-height: var(--hydro-line-height, 1.5) !important;
+}
+.code .line {
+  line-height: var(--hydro-line-height, 1.5) !important;
+  min-height: 0 !important;
+}
+#hydro-spacing-button {
+  position: fixed;
+  right: 16px;
+  bottom: 55px;
+  z-index: 9998;
+  background: #17232b;
+  color: #42d9ef;
+  border: 1px solid #267f91;
+  border-radius: 8px;
+  padding: 9px 13px;
+  font: 13px Arial, sans-serif;
+  cursor: pointer;
+}
+#hydro-spacing-panel {
+  display: none;
+  position: fixed;
+  right: 16px;
+  bottom: 100px;
+  z-index: 9999;
+  width: 245px;
+  padding: 16px;
+  color: #e8f3f5;
+  background: #17232b;
+  border: 1px solid #267f91;
+  border-radius: 10px;
+  box-shadow: 0 8px 30px #0009;
+  font: 13px Arial, sans-serif;
+}
+#hydro-spacing-panel.open { display: block; }
+#hydro-spacing-panel input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 9px;
+  padding: 9px;
+  color: #42d9ef;
+  background: #0d171d;
+  border: 1px solid #38616c;
+  border-radius: 6px;
+  font-size: 16px;
+}
+#hydro-spacing-panel .hint {
+  color: #9aafb7;
+  font-size: 11px;
+  margin-top: 9px;
+}
+#hydro-spacing-panel button {
+  margin-top: 10px;
+  padding: 7px 10px;
+  color: #e8f3f5;
+  background: #263d48;
+  border: 1px solid #38616c;
+  border-radius: 5px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- REQUIREMENT SCREEN -->
+
+<div id="gate">
+  <div class="gate-card">
+    <div class="gate-logo">◈ HYDRO</div>
+
+    <div class="gate-title">System Requirements</div>
+
+    <div class="gate-desc">
+      Before starting Hydro Studio, make sure your device
+      meets the following requirements.
+    </div>
+
+    <div class="gate-status" id="gate-status">
+      Checking device...
+    </div>
+
+    <button class="gate-button" id="gate-button"
+      disabled onclick="enterStudio()">
+      Please wait...
+    </button>
+  </div>
+</div>
+
+<!-- SPLASH -->
+
+<div id="splash">
+  <div class="logo">
+    <svg viewBox="0 0 120 120" fill="none">
+      <path d="M60 5 L84 47 Q100 78 60 99 Q20 78 36 47 Z"
+        stroke="#28b9e6" stroke-width="9"
+        stroke-linejoin="round"/>
+      <path d="M26 38 L7 60 L34 88 Q44 98 52 100"
+        stroke="#28b9e6" stroke-width="8" fill="none"/>
+      <path d="M94 38 L113 60 L86 88 Q76 98 68 100"
+        stroke="#28b9e6" stroke-width="8" fill="none"/>
+    </svg>
+  </div>
+  <div class="brand">hydro</div>
+  <div class="loading"></div>
+</div>
+
+<!-- MAIN APPLICATION -->
+
+<div id="app">
+
+<header class="topbar">
+  <div class="app-name">◈ Hydro Studio</div>
+  <div class="top-search">⌕ &nbsp; Search</div>
+  <div class="top-icons">
+    <span>◫</span><span>◧</span><span>☰</span>
+  </div>
+</header>
+
+<main class="workspace">
+
+<aside class="activity">
+  <div class="selected">▤</div>
+  <div>⌕</div>
+  <div>◈</div>
+  <div>▣</div>
+  <div style="margin-top:auto;margin-bottom:15px">⚙</div>
+</aside>
+
+<aside class="sidebar">
+  <div class="side-title">EXPLORER</div>
+  <div class="project">⌄ HYDRO PROJECT</div>
+  <div class="folder">⌄ ◧ src</div>
+  <div class="file active" onclick="openTab('main.hydro')">◇ main.hydro</div>
+  <div class="file" onclick="openTab('texture.hydro')">◇ texture.hydro</div>
+  <div class="folder">⌄ ◧ assets</div>
+  <div class="file" onclick="openTab('style.css')"># style.css</div>
+  <div class="file" onclick="openTab('README.md')">▤ README.md</div>
+</aside>
+
+<section class="editor-area">
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" onclick="openTab('main.hydro')">◇ main.hydro</div>
+    <div class="tab" onclick="openTab('texture.hydro')">◇ texture.hydro</div>
+  </div>
+
+  <div class="editor">
+
+    <div class="code">
+      <div class="line"><span class="number">1</span><span class="source"><span class="comment">// Welcome to Hydro Studio</span></span></div>
+      <div class="line"><span class="number">2</span><span class="source"><span class="keyword">import</span> pkg official <span class="string">"draw"</span></span></div>
+      <div class="line"><span class="number">3</span><span class="source"></span></div>
+      <div class="line"><span class="number">4</span><span class="source"><span class="function">window</span>(<span class="string">"My First Project"</span>)</span></div>
+      <div class="line"><span class="number">5</span><span class="source"><span class="function">canvas</span>(800, 600)</span></div>
+      <div class="line"><span class="number">6</span><span class="source"></span></div>
+      <div class="line"><span class="number">7</span><span class="source"><span class="comment">// Create your project here</span></span></div>
+      <div class="line"><span class="number">8</span><span class="source"><span class="function">draw</span>(<span class="string">"Hello Hydro"</span>)</span></div>
+      <div class="line"><span class="number">9</span><span class="source"></span></div>
+      <div class="line"><span class="number">10</span><span class="source"></span></div>
+      <div class="line"><span class="number">11</span><span class="source"></span></div>
+      <div class="line"><span class="number">12</span><span class="source"></span></div>
+      <div class="line"><span class="number">13</span><span class="source"></span></div>
+      <div class="line"><span class="number">14</span><span class="source"></span></div>
+      <div class="line"><span class="number">15</span><span class="source"></span></div>
+    </div>
+
+    <div class="tooltip">
+      Turns the button into a popover control button;
+      takes the ID of the popover element to control as its value.
+      <small>✓ Newly available across major browsers</small>
+    </div>
+
+    <div class="suggestion">
+      <div class="suggestion-title">Suggestions</div>
+      <div class="suggest-item active"><span>ƒ</span> window()</div>
+      <div class="suggest-item"><span>ƒ</span> canvas()</div>
+      <div class="suggest-item"><span>ƒ</span> draw()</div>
+      <div class="suggest-item"><span>◇</span> import</div>
+    </div>
+
+    <div class="minimap">
+      <div class="mini-line"></div>
+      <div class="mini-line" style="width:70%"></div>
+      <div class="mini-line" style="width:85%"></div>
+      <div class="mini-line" style="width:55%"></div>
+      <div class="mini-line"></div>
+      <div class="mini-line" style="width:75%"></div>
+      <div class="mini-line" style="width:60%"></div>
+      <div class="mini-line" style="width:90%"></div>
+      <div class="mini-line" style="width:50%"></div>
+      <div class="mini-line"></div>
+      <div class="mini-line" style="width:80%"></div>
+      <div class="mini-line" style="width:65%"></div>
+    </div>
+
+  </div>
+
+  <footer class="statusbar">
+    <span>◈ Hydro</span>
+    <div class="status-right">
+      <span>Ln 8, Col 1</span>
+      <span>Spaces: 4</span>
+      <span>UTF-8</span>
+      <span>Hydro</span>
+    </div>
+  </footer>
+
+</section>
+</main>
+</div>
+
+<script>
+const gate = document.getElementById("gate");
+const gateStatus = document.getElementById("gate-status");
+const gateButton = document.getElementById("gate-button");
+const splash = document.getElementById("splash");
+const app = document.getElementById("app");
+
+function checkRequirements() {
+  const width = screen.width;
+  const height = screen.height;
+
+  const landscape = width > height;
+  const widthOK = width >= 480;
+  const heightOK = height >= 480;
+  const passed = landscape && widthOK && heightOK;
+
+  gateStatus.innerHTML = `
+    Device Screen: ${width} × ${height}<br>
+    Browser Viewport: ${window.innerWidth} × ${window.innerHeight}<br>
+    Orientation:
+    <span class="${landscape ? "ok" : "fail"}">
+      ${landscape ? "Landscape ✓" : "Portrait ✕"}
+    </span><br>
+    Minimum Width:
+    <span class="${widthOK ? "ok" : "fail"}">
+      ${widthOK ? "Passed ✓" : "Failed ✕"}
+    </span><br>
+    Minimum Height:
+    <span class="${heightOK ? "ok" : "fail"}">
+      ${heightOK ? "Passed ✓" : "Failed ✕"}
+    </span><br><br>
+    ${passed
+      ? '<span class="ok">All requirements satisfied.</span>'
+      : '<span class="fail">Requirements not satisfied.</span>'}
+  `;
+
+  gateButton.disabled = !passed;
+  gateButton.textContent = passed
+    ? "Continue to Hydro Studio"
+    : "Requirements Not Met";
+
+  return passed;
+}
+
+function enterStudio() {
+  if (!checkRequirements()) return;
+
+  gate.style.display = "none";
+  splash.style.display = "flex";
+  splash.style.opacity = "1";
+
+  setTimeout(() => {
+    splash.style.opacity = "0";
+    app.style.opacity = "1";
+    setTimeout(() => splash.remove(), 500);
+  }, 1400);
+}
+
+window.addEventListener("resize", checkRequirements);
+window.addEventListener("orientationchange", checkRequirements);
+
+checkRequirements();
+
+function openTab(name) {
+  const tabs = document.getElementById("tabs");
+
+  document.querySelectorAll(".tab").forEach(tab => {
+    tab.classList.remove("active");
+  });
+
+  let existing = [...tabs.children].find(
+    tab => tab.textContent.includes(name)
+  );
+
+  if (!existing) {
+    existing = document.createElement("div");
+    existing.className = "tab";
+    existing.textContent = "◇ " + name;
+    existing.onclick = () => openTab(name);
+    tabs.appendChild(existing);
+  }
+
+  existing.classList.add("active");
+
+  document.querySelectorAll(".file").forEach(file => {
+    file.classList.toggle(
+      "active",
+      file.textContent.trim().includes(name)
+    );
+  });
+
+  document.querySelector(".tooltip").style.display = "none";
+  document.querySelector(".suggestion").style.display = "none";
+}
+</script>
+
+
+<!-- HYDRO_LINE_HEIGHT_SETTINGS -->
+<button id="hydro-spacing-button" type="button">Line Height</button>
+<div id="hydro-spacing-panel">
+  <strong>Editor Line Height</strong>
+  <input id="hydro-spacing-value" type="number"
+         min="1" step="0.1" inputmode="decimal">
+  <div class="hint">Minimum: 1.0 · No fixed maximum</div>
+  <button id="hydro-spacing-reset" type="button">Reset</button>
+  <button id="hydro-spacing-close" type="button">Close</button>
+</div>
+<script>
+(() => {
+  const root = document.documentElement;
+  const input = document.getElementById('hydro-spacing-value');
+  const panel = document.getElementById('hydro-spacing-panel');
+  const button = document.getElementById('hydro-spacing-button');
+  if (!input || !panel || !button) return;
+
+  let saved = 1.5;
+  try {
+    const value = Number(localStorage.getItem('hydro-editor-line-height'));
+    if (Number.isFinite(value) && value >= 1) saved = value;
+  } catch (_) {}
+
+  function apply(value) {
+    if (!Number.isFinite(value) || value < 1) return;
+    root.style.setProperty('--hydro-line-height', String(value));
+    input.value = String(value);
+    try {
+      localStorage.setItem('hydro-editor-line-height', String(value));
+    } catch (_) {}
+  }
+
+  apply(saved);
+
+  button.addEventListener('click', () => panel.classList.toggle('open'));
+  input.addEventListener('change', () => {
+    const value = Number(input.value);
+    if (!Number.isFinite(value) || value < 1) {
+      input.value = root.style.getPropertyValue('--hydro-line-height') || '1.5';
+      return;
+    }
+    apply(value);
+  });
+
+  document.getElementById('hydro-spacing-reset')
+    .addEventListener('click', () => apply(1.5));
+  document.getElementById('hydro-spacing-close')
+    .addEventListener('click', () => panel.classList.remove('open'));
+})();
+</script>
+
+</body>
+</html>

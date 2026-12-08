@@ -1,0 +1,10 @@
+{
+  "name": "draw",
+  "display_name": "Hydro Draw",
+  "version": "0.1.0",
+  "type": "official-native",
+  "runtime": "Hydro Runtime >= 0.7.1",
+  "entrypoint": "native:draw",
+  "renderer": "Hydro Studio Canvas 2D",
+  "fps_range": [1, 120]
+}

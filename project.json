@@ -1,0 +1,8 @@
+{
+  "name": "Hydro",
+  "version": "0.1.0",
+  "stage": "foundation",
+  "platform": "Android",
+  "dependency_manager": "central",
+  "implementation_started": false
+}

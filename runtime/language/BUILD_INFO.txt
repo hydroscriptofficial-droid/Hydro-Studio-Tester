@@ -1,0 +1,28 @@
+Hydro Language Runtime v0.6.1
+Build date: Tue Dec  8 03:19:07 +07 2026
+Compiler: clang version 21.1.8
+Source: /data/data/com.termux/files/home/Hydro/runtime/language/src/main.cpp
+Executable: /data/data/com.termux/files/usr/bin/hydro
+
+Compilation: successful
+String functions: passed
+Collection functions: passed
+Range tests: passed
+For loop control: passed
+While loop control: passed
+Nested loop test: passed
+Function return test: passed
+Legacy Math and Functions: passed
+Error handling tests: passed
+
+New string functions:
+upper, lower, trim, starts_with, ends_with,
+replace, split, join, repeat
+
+New collection functions:
+range, first, last, reverse, sort,
+unique, count, flatten, merge
+
+Parser correction:
+Syntax matching now distinguishes identifiers and symbols
+from string literal contents.

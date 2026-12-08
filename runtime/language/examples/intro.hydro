@@ -1,0 +1,39 @@
+# Hydro Runtime - introductory example
+
+let x = 10
+var y = 5
+
+print("Variables:")
+print(x)
+print(y)
+
+x = x + y
+print("Changed x:")
+print(x)
+
+fn square(n) {
+    return n ^ 2
+}
+
+print("Square of 12:")
+print(square(12))
+
+print("Advanced math:")
+print(sqrt(144))
+print(root(81, 4))
+print(factorial(6))
+print(gcd(48, 18))
+print(nCr(10, 3))
+
+let counter = 3
+
+while (counter > 0) {
+    print(counter)
+    counter = counter - 1
+}
+
+if (x > 10) {
+    print("x is greater than 10")
+} else {
+    print("x is not greater than 10")
+}

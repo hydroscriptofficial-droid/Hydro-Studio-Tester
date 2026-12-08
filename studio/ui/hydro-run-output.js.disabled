@@ -1,0 +1,276 @@
+
+/* HYDRO_EDITOR_RUN_OUTPUT_V1 */
+(() => {
+"use strict";
+if (window.HydroRunOutput) return;
+
+const $ = id => document.getElementById(id);
+let messages = [];
+let busy = false;
+
+const add = (message, type="normal") => {
+  messages.push({message:String(message),type});
+  if(messages.length>1000) messages.shift();
+  render();
+};
+
+function render() {
+  const out=$("hydro-run-output-content");
+  if(!out)return;
+  out.replaceChildren();
+  for(const item of messages) {
+    const line=document.createElement("div");
+    line.className="hydro-ro-line "+item.type;
+    line.textContent=item.message;
+    out.appendChild(line);
+  }
+  out.scrollTop=out.scrollHeight;
+}
+
+function openOutput() {
+  $("hydro-run-output-window").classList.add("open");
+  render();
+}
+function closeOutput() {
+  $("hydro-run-output-window").classList.remove("open");
+}
+function fullscreen() {
+  $("hydro-run-output-window").classList.toggle("fullscreen");
+  $("hydro-ro-fullscreen").textContent =
+    $("hydro-run-output-window").classList.contains("fullscreen")
+      ? "Exit Fullscreen" : "Fullscreen";
+}
+
+function getCode() {
+  return $("codeInput")?.value || "";
+}
+
+function testCode() {
+  messages=[];
+  const code=getCode();
+  openOutput();
+  add("HYDRO CODE TEST","info");
+  if(!code.trim()) {
+    add("No code found in editor.","error");
+    return;
+  }
+
+  const stack=[];
+  const pairs={")":"(","]":"[","}":"{"};
+  let quote=null, escape=false, comment=false, line=1;
+
+  for(const c of code) {
+    if(c==="\n"){line++;comment=false;continue;}
+    if(comment)continue;
+    if(quote) {
+      if(escape){escape=false;continue;}
+      if(c==="\\"){escape=true;continue;}
+      if(c===quote)quote=null;
+      continue;
+    }
+    if(c==="#"){comment=true;continue;}
+    if(c==='"'||c==="'"){quote=c;continue;}
+    if("([{".includes(c))stack.push({char:c,line});
+    if(")]}".includes(c)) {
+      const last=stack.pop();
+      if(!last) {
+        add("ERROR: Unexpected closing bracket at line "+line,"error");
+        return;
+      }
+      if(last.char!==pairs[c]) {
+        add("ERROR: Mismatched bracket at line "+line,"error");
+        return;
+      }
+    }
+  }
+
+  if(quote) {
+    add("ERROR: Unclosed string.","error");
+    return;
+  }
+  if(stack.length) {
+    add("ERROR: Unclosed bracket from line "+stack.at(-1).line,"error");
+    return;
+  }
+
+  add("PASS: Basic structural checks completed.","success");
+  add("Lines: "+code.split("\n").length);
+  add("Characters: "+code.length);
+  add("Note: This is not a full Hydro compiler test.","warning");
+}
+
+async function runCode() {
+  if(busy)return;
+  const code=getCode();
+  messages=[];
+  openOutput();
+  add("HYDRO RUNTIME","info");
+
+  if(!code.trim()) {
+    add("Editor is empty.","error");
+    return;
+  }
+
+  const runtime=window.HydroRuntime;
+  if(!runtime || typeof runtime.run!=="function") {
+    add("Hydro Runtime is not connected.","error");
+    add("The Run button requires window.HydroRuntime.run(source).","warning");
+    return;
+  }
+
+  busy=true;
+  $("hydro-ro-run").disabled=true;
+  add("Executing...");
+  try {
+    const result=await runtime.run(code);
+    if(result!==undefined && result!==null) add(result,"success");
+    add("Execution finished.","success");
+  } catch(error) {
+    add(error?.stack || error?.message || String(error),"error");
+  } finally {
+    busy=false;
+    $("hydro-ro-run").disabled=false;
+  }
+}
+
+function help() {
+  messages=[];
+  openOutput();
+  add("HYDRO EDITOR HELP","info");
+  add("Run: Execute code through the connected Hydro Runtime.");
+  add("Test: Perform basic bracket and string checks.");
+  add("Output: Open this output window.");
+  add("Fullscreen: Expand the output window.");
+  add("Run requires a connected Hydro Runtime.");
+}
+
+function copyOutput() {
+  const text=messages.map(x=>x.message).join("\n");
+  if(navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(
+      ()=>add("Output copied.","success"),
+      ()=>add("Clipboard access failed.","error")
+    );
+  } else {
+    add("Clipboard API unavailable.","error");
+  }
+}
+
+function mount() {
+  if($("hydro-run-output-window"))return;
+  const editor=$("codeInput");
+  if(!editor) {
+    console.error("Hydro: codeInput not found");
+    return;
+  }
+
+  const heading=[...document.querySelectorAll("h1,h2,h3,h4,h5,h6,div,span")]
+    .find(el=>el.children.length===0 &&
+      el.textContent.trim().toUpperCase()==="CODE EDITOR");
+
+  const toolbar=document.createElement("div");
+  toolbar.id="hydro-run-output-toolbar";
+
+  const makeButton=(id,label)=>{
+    const b=document.createElement("button");
+    b.id=id;b.type="button";b.textContent=label;
+    return b;
+  };
+
+  toolbar.append(
+    makeButton("hydro-ro-run","▶ Run"),
+    makeButton("hydro-ro-test","✓ Test"),
+    makeButton("hydro-ro-help","? Help"),
+    makeButton("hydro-ro-open","▤ Output")
+  );
+
+  const win=document.createElement("section");
+  win.id="hydro-run-output-window";
+  win.setAttribute("role","dialog");
+  win.setAttribute("aria-label","Hydro Output");
+  win.innerHTML=`
+    <div class="hydro-ro-titlebar">
+      <strong>HYDRO OUTPUT</strong>
+      <div class="hydro-ro-controls">
+        <button id="hydro-ro-copy">Copy Output</button>
+        <button id="hydro-ro-clear">Clear</button>
+        <button id="hydro-ro-fullscreen">Fullscreen</button>
+        <button id="hydro-ro-close">✕</button>
+      </div>
+    </div>
+    <div id="hydro-run-output-content" aria-live="polite"></div>`;
+
+  const style=document.createElement("style");
+  style.textContent=`
+#hydro-run-output-toolbar {
+  display:flex; flex-wrap:wrap; gap:9px;
+  align-items:center; width:100%; max-width:100%;
+  box-sizing:border-box; padding:10px 0;
+  position:relative; clear:both;
+}
+#hydro-run-output-toolbar button,
+#hydro-run-output-window button {
+  padding:10px 15px; border-radius:8px;
+  border:1px solid #38516c; background:#1b2a40;
+  color:#e5f3ff; font-weight:700; cursor:pointer;
+}
+#hydro-run-output-toolbar #hydro-ro-run {background:#14532d}
+#hydro-run-output-toolbar #hydro-ro-test {background:#173d70}
+#hydro-run-output-window {
+  display:none; position:fixed; inset:0; z-index:99990;
+  background:#081321; color:#e5f3ff;
+  border:1px solid #38516c; box-sizing:border-box;
+  flex-direction:column; min-width:0; min-height:0;
+}
+#hydro-run-output-window.open {display:flex}
+#hydro-run-output-window .hydro-ro-titlebar {
+  display:flex; flex-wrap:wrap; justify-content:space-between;
+  align-items:center; gap:8px; padding:10px;
+  background:#132237; border-bottom:1px solid #38516c;
+}
+#hydro-run-output-window .hydro-ro-controls {
+  display:flex; flex-wrap:wrap; gap:6px;
+}
+#hydro-run-output-content {
+  flex:1; min-height:0; overflow:auto; padding:14px;
+  white-space:pre-wrap; overflow-wrap:anywhere;
+  font:13px/1.7 monospace;
+}
+#hydro-run-output-window.fullscreen {
+  z-index:100000; border:0; border-radius:0;
+}
+#hydro-run-output-window button {padding:8px 10px}
+.hydro-ro-line {margin-bottom:5px}
+.hydro-ro-line.success {color:#68e6a0}
+.hydro-ro-line.error {color:#ff8585}
+.hydro-ro-line.warning {color:#facc70}
+.hydro-ro-line.info {color:#75d6ff}
+@media(max-width:600px) {
+  #hydro-run-output-window .hydro-ro-titlebar {align-items:flex-start}
+  #hydro-run-output-window .hydro-ro-controls {width:100%}
+}
+`;
+  document.head.appendChild(style);
+  document.body.appendChild(win);
+
+  // Controls are placed after the existing Code Editor heading.
+  if(heading) heading.insertAdjacentElement("afterend",toolbar);
+  else editor.insertAdjacentElement("afterend",toolbar);
+
+  $("hydro-ro-run").onclick=runCode;
+  $("hydro-ro-test").onclick=testCode;
+  $("hydro-ro-help").onclick=help;
+  $("hydro-ro-open").onclick=openOutput;
+  $("hydro-ro-close").onclick=closeOutput;
+  $("hydro-ro-fullscreen").onclick=fullscreen;
+  $("hydro-ro-clear").onclick=()=>{messages=[];render();};
+  $("hydro-ro-copy").onclick=copyOutput;
+
+  window.HydroRunOutput={open:openOutput,close:closeOutput,run:runCode,test:testCode,add};
+  add("Output system ready.","success");
+}
+
+if(document.readyState==="loading")
+  document.addEventListener("DOMContentLoaded",mount,{once:true});
+else mount();
+})();

@@ -1,0 +1,23 @@
+import pkg official "draw"
+
+window("Welcome to Hydro")
+canvas(960, 540, 60)
+
+for frame in range(0, 600) {
+    background("#080D1C")
+
+    color("#102943")
+    rect(0, 390, 960, 150)
+
+    color("#00D9FF")
+    let offset = frame % 720
+    block(80 + offset, 320, 64, 64)
+    block(816 - offset, 220, 42, 42, "#6C63FF")
+
+    let pulse = 1 + sin(frame * 0.08) * 0.12
+    circle(480, 225, 72 * pulse, "#6C63FF")
+    text(210, 80, "Welcome to Hydro", "#FFFFFF", 54)
+    text(330, 155, "A new language. A new world.", "#9BC8E8", 23)
+
+    present()
+}

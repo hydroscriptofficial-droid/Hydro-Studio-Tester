@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>HYDRO ATOM 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050814;color:#eaf3ff;font-family:system-ui,Arial;overflow:hidden}
+.app{height:100dvh;display:grid;grid-template-rows:54px 1fr}
+header{display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#0b1223;border-bottom:1px solid #1d2c49}
+.logo{font-weight:800;letter-spacing:2px;color:#8bdcff}
+.logo span{color:#a78bfa}
+.actions{display:flex;gap:8px}
+button{border:1px solid #294367;background:#101d34;color:#dcecff;padding:8px 13px;border-radius:8px;font-weight:700}
+button.primary{background:#1764a8;border-color:#328de0}
+main{min-height:0;display:grid;grid-template-columns:minmax(260px,340px) 1fr}
+.panel{background:#0a1120;border-right:1px solid #1d2c49;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.eyebrow{font-size:10px;letter-spacing:2px;color:#6c8caf;font-weight:800}
+h2{font-size:16px;margin:0}
+.desc{font-size:12px;color:#8198b8;line-height:1.6}
+textarea{flex:1;min-height:240px;resize:none;background:#070d19;border:1px solid #203452;border-radius:10px;padding:13px;color:#a8e2ff;font:12px/1.8 monospace;outline:none;white-space:pre;tab-size:4}
+.status{font-size:11px;color:#83c9a8;min-height:18px}
+.stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#10274a 0%,#080f20 42%,#030610 100%)}
+canvas{width:100%;height:100%;display:block}
+.hud{position:absolute;pointer-events:none;inset:0;padding:20px;display:flex;flex-direction:column;justify-content:space-between}
+.hudtop{text-align:center}
+.kicker{font-size:10px;letter-spacing:4px;color:#76b9e9}
+.atomtitle{font-size:clamp(22px,4vw,42px);font-weight:900;letter-spacing:4px;text-shadow:0 0 25px #42aaff}
+.subtitle{font-size:10px;letter-spacing:3px;color:#8ca9c9}
+.legend{display:flex;justify-content:center;gap:16px;font-size:10px;color:#b4c9e2}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.stats{display:flex;justify-content:space-between;font:10px monospace;color:#7d9cbd}
+.corner{position:absolute;width:25px;height:25px;border-color:#4ca9df;opacity:.7}
+.tl{top:14px;left:14px;border-top:1px solid;border-left:1px solid}
+.tr{top:14px;right:14px;border-top:1px solid;border-right:1px solid}
+.bl{bottom:14px;left:14px;border-bottom:1px solid;border-left:1px solid}
+.br{bottom:14px;right:14px;border-bottom:1px solid;border-right:1px solid}
+@media(max-width:700px){
+ main{grid-template-columns:1fr;grid-template-rows: minmax(180px,32%) 1fr}
+ .panel{grid-row:2;border:0;border-top:1px solid #1d2c49;padding:10px}
+ textarea{min-height:100px;font-size:10px}
+ .stage{grid-row:1}
+ header{height:48px}
+ .app{grid-template-rows:48px 1fr}
+ .hud{padding:12px}
+ .atomtitle{font-size:22px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="logo">HYDRO <span>PROGRAMS</span></div>
+ <div class="actions">
+  <button id="pause">PAUSE</button>
+  <button class="primary" id="run">▶ RUN</button>
+ </div>
+</header>
+<main>
+<section class="panel">
+ <div class="eyebrow">PROGRAM SOURCE</div>
+ <h2>Atom Simulation</h2>
+ <div class="desc">Hydro Programs · Atom Edition<br>Edit the supported configuration and press RUN.</div>
+ <textarea id="source" spellcheck="false">import pkg official "programs"
+
+programs.window(
+    title = "HYDRO ATOM 3D",
+    width = 1080,
+    height = 1920,
+    fps = 60
+)
+
+programs.atom(
+    protons = 8,
+    neutrons = 8,
+    electrons = 8
+)
+
+programs.camera(
+    perspective = true,
+    auto_rotate = true
+)
+
+programs.effects(
+    glow = true,
+    trails = true,
+    lighting = true
+)
+
+programs.run()</textarea>
+ <div class="status" id="status">● READY · Waiting for program</div>
+ <div class="desc">This preview currently supports this Atom program configuration only.</div>
+</section>
+<section class="stage">
+ <canvas id="view"></canvas>
+ <div class="hud">
+  <div class="hudtop">
+   <div class="kicker">HYDRO SCIENTIFIC VISUALIZATION</div>
+   <div class="atomtitle">ATOM <span style="color:#65caff">3D</span></div>
+   <div class="subtitle">NUCLEAR STRUCTURE SIMULATION</div>
+  </div>
+  <div>
+   <div class="legend">
+    <span><i class="dot" style="background:#ff5d68"></i>PROTON</span>
+    <span><i class="dot" style="background:#55aaff"></i>NEUTRON</span>
+    <span><i class="dot" style="background:#8cecff"></i>ELECTRON</span>
+   </div>
+   <div class="stats"><span id="count">P: 8 · N: 8 · E: 8</span><span>HYDRO 3D ENGINE</span></div>
+  </div>
+ </div>
+ <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+</section>
+</main>
+</div>
+<script>
+(() => {
+"use strict";
+const canvas=document.getElementById("view");
+const ctx=canvas.getContext("2d",{alpha:true});
+const source=document.getElementById("source");
+const status=document.getElementById("status");
+const count=document.getElementById("count");
+let cfg={p:8,n:8,e:8,rotate:true,glow:true,trails:true,lighting:true};
+let running=true,started=false,last=0,time=0,W=0,H=0,DPR=1;
+const TAU=Math.PI*2;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function resize(){
+ const r=canvas.getBoundingClientRect();
+ DPR=Math.min(devicePixelRatio||1,1.5);
+ W=Math.max(1,Math.floor(r.width*DPR));
+ H=Math.max(1,Math.floor(r.height*DPR));
+ canvas.width=W;canvas.height=H;
+ ctx.setTransform(DPR,0,0,DPR,0,0);
+ W=r.width;H=r.height;
+}
+new ResizeObserver(resize).observe(canvas);
+function parseProgram(){
+ const s=source.value;
+ if(!/import\s+pkg\s+official\s+"programs"/.test(s))throw Error('Missing programs import');
+ const atom=s.match(/programs\.atom\s*\(([\s\S]*?)\)/);
+ const cam=s.match(/programs\.camera\s*\(([\s\S]*?)\)/);
+ const fx=s.match(/programs\.effects\s*\(([\s\S]*?)\)/);
+ if(!atom||!cam||!fx||!s.includes("programs.run()"))throw Error("Unsupported or incomplete Atom program");
+ const get=(block,key,def)=>{
+  const m=block.match(new RegExp("\\b"+key+"\\s*=\\s*(\\d+|true|false)"));
+  if(!m)return def;
+  return m[1]==="true"?true:m[1]==="false"?false:Number(m[1]);
+ };
+ const next={
+  p:get(atom[1],"protons",8),n:get(atom[1],"neutrons",8),
+  e:get(atom[1],"electrons",8),
+  rotate:get(cam[1],"auto_rotate",true),
+  glow:get(fx[1],"glow",true),trails:get(fx[1],"trails",true),
+  lighting:get(fx[1],"lighting",true)
+ };
+ if(next.p<1||next.p>24||next.n<0||next.n>24||next.e<1||next.e>16)throw Error("Particle count out of supported range");
+ cfg=next;
+ count.textContent=`P: ${cfg.p} · N: ${cfg.n} · E: ${cfg.e}`;
+ status.textContent="● PROGRAM RUNNING · CONFIGURATION LOADED";
+ status.style.color="#83c9a8";
+ started=true;
+}
+function project(x,y,z,rot){
+ const cy=Math.cos(rot),sy=Math.sin(rot),cx=Math.cos(.52),sx=Math.sin(.52);
+ const X=x*cy-z*sy,Z=x*sy+z*cy;
+ const Y=y*cx-Z*sx,ZZ=y*sx+Z*cx;
+ const focal=Math.min(W,H)*1.2;
+ const scale=focal/(focal+ZZ*100);
+ return {x:W/2+X*scale*100,y:H*.51+Y*scale*100,z:ZZ,scale};
+}
+function sphere(x,y,r,color,glow=true){
+ if(glow){
+  const g=ctx.createRadialGradient(x,y,0,x,y,r*2.7);
+  g.addColorStop(0,color+"88");g.addColorStop(1,color+"00");
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*2.7,0,TAU);ctx.fill();
+ }
+ const g=ctx.createRadialGradient(x-r*.35,y-r*.4,r*.08,x,y,r);
+ g.addColorStop(0,"#ffffff");g.addColorStop(.18,color);g.addColorStop(1,"#10182c");
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+}
+const stars=Array.from({length:100},(_,i)=>({x:Math.random(),y:Math.random(),r:.3+Math.random()*1.1,a:.15+Math.random()*.45}));
+const nucleons=Array.from({length:48},(_,i)=>{
+ const z=1-2*(i+.5)/48,phi=Math.acos(z),theta=Math.PI*(1+Math.sqrt(5))*i;
+ return {x:Math.cos(theta)*Math.sin(phi),y:Math.sin(theta)*Math.sin(phi),z:Math.cos(phi),kind:i%2};
+});
+function draw(now){
+ requestAnimationFrame(draw);
+ if(!last)last=now;
+ const dt=Math.min((now-last)/1000,.04);last=now;
+ if(running)time+=dt;
+ ctx.clearRect(0,0,W,H);
+ for(const s of stars){
+  ctx.globalAlpha=s.a*(.7+.3*Math.sin(time*1.5+s.x*30));
+  ctx.fillStyle="#b8ddff";ctx.fillRect(s.x*W,s.y*H,s.r,s.r);
+ }
+ ctx.globalAlpha=1;
+ const rot=cfg.rotate?time*.22:.35;
+ const center=project(0,0,0,rot);
+ const base=Math.min(W,H)*.0017;
+ const orbitR=Math.min(W,H)*.235;
+ // Orbital paths, tilted in three dimensions.
+ for(let k=0;k<3;k++){
+  ctx.beginPath();
+  for(let j=0;j<=120;j++){
+   const a=j/120*TAU;
+   const u=Math.cos(a)*orbitR,v=Math.sin(a)*orbitR;
+   let x=u,y=v,z=0;
+   if(k===1){y=v*.45;z=u;}
+   if(k===2){x=u*.65;z=v;y=u*.45;}
+   const q=project(x/100,y/100,z/100,rot);
+   if(j===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y);
+  }
+  ctx.strokeStyle="rgba(79,169,255,.25)";
+  ctx.lineWidth=1;ctx.stroke();
+ }
+ // Draw nucleus particles with depth sorting.
+ const ns=nucleons.slice(0,cfg.p+cfg.n).map((n,i)=>{
+  const spread=.105;
+  const q=project(n.x*spread,n.y*spread,n.z*spread,rot);
+  return {...q,kind:i<cfg.p?0:1};
+ }).sort((a,b)=>a.z-b.z);
+ for(const n of ns){
+  const r=clamp(Math.min(W,H)*.018*n.scale,3,9);
+  sphere(n.x,n.y,r,n.kind===0?"#ff5368":"#378fe8",cfg.glow);
+ }
+ // Electron orbital motion.
+ for(let i=0;i<cfg.e;i++){
+  const plane=i%3,slot=Math.floor(i/3);
+  const a=time*(.9+plane*.18)+i*TAU/cfg.e;
+  const u=Math.cos(a)*orbitR*(.82+(slot%2)*.15);
+  const v=Math.sin(a)*orbitR*(.82+(slot%2)*.15);
+  let x=u,y=v,z=0;
+  if(plane===1){y=v*.45;z=u;}
+  if(plane===2){x=u*.65;z=v;y=u*.45;}
+  const q=project(x/100,y/100,z/100,rot);
+  if(cfg.trails){
+   ctx.beginPath();
+   for(let t=0;t<=18;t++){
+    const aa=a-t*.018;
+    const uu=Math.cos(aa)*orbitR*(.82+(slot%2)*.15);
+    const vv=Math.sin(aa)*orbitR*(.82+(slot%2)*.15);
+    let xx=uu,yy=vv,zz=0;
+    if(plane===1){yy=vv*.45;zz=uu;}
+    if(plane===2){xx=uu*.65;zz=vv;yy=uu*.45;}
+    const pt=project(xx/100,yy/100,zz/100,rot);
+    if(t===0)ctx.moveTo(pt.x,pt.y);else ctx.lineTo(pt.x,pt.y);
+   }
+   ctx.strokeStyle="rgba(86,210,255,.18)";ctx.lineWidth=2;ctx.stroke();
+  }
+  sphere(q.x,q.y,Math.max(3,5*q.scale),"#74e7ff",cfg.glow);
+ }
+ // Subtle nucleus halo.
+ if(cfg.glow){
+  const rad=Math.min(W,H)*.18;
+  const g=ctx.createRadialGradient(center.x,center.y,2,center.x,center.y,rad);
+  g.addColorStop(0,"rgba(55,145,255,.12)");
+  g.addColorStop(1,"rgba(55,145,255,0)");
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(center.x,center.y,rad,0,TAU);ctx.fill();
+ }
+}
+document.getElementById("run").addEventListener("click",()=>{
+ try{parseProgram();running=true;document.getElementById("pause").textContent="PAUSE";}
+ catch(e){status.textContent="● ERROR · "+e.message;status.style.color="#ff7885";}
+});
+document.getElementById("pause").addEventListener("click",()=>{
+ running=!running;
+ document.getElementById("pause").textContent=running?"PAUSE":"RESUME";
+});
+parseProgram();
+resize();
+requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

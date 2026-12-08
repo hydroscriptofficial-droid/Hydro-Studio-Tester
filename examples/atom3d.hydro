@@ -1,0 +1,27 @@
+import pkg official "programs"
+
+programs.window(
+    title = "HYDRO ATOM 3D",
+    width = 1080,
+    height = 1920,
+    fps = 60
+)
+
+programs.atom(
+    protons = 8,
+    neutrons = 8,
+    electrons = 8
+)
+
+programs.camera(
+    perspective = true,
+    auto_rotate = true
+)
+
+programs.effects(
+    glow = true,
+    trails = true,
+    lighting = true
+)
+
+programs.run()
