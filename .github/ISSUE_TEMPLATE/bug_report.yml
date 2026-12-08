@@ -1,0 +1,57 @@
+name: Bug report
+description: Report a reproducible Hydro Studio or Runtime problem.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include passwords, access tokens, private keys or personal data.
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: Device model.
+      placeholder: Android device model
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      placeholder: Android version
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Hydro Runtime version
+      placeholder: e.g. v0.7.1
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: List the exact steps.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output or screenshots
+      description: Remove secrets and personal information before posting.
+    validations:
+      required: false
