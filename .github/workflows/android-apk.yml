@@ -1,0 +1,70 @@
+name: Hydro Studio Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK, NDK and CMake
+        run: |
+          sdkmanager --install \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;27.2.12479018" \
+            "cmake;3.22.1"
+
+      - name: Package Hydro Studio assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="WebsiteAppSource/app/src/main/assets/studio"
+          mkdir -p "$DEST"
+          cp -a studio/ui/. "$DEST/"
+          python3 - <<'PY_ASSET'
+          from pathlib import Path
+          p = Path("WebsiteAppSource/app/src/main/assets/studio/index.html")
+          s = p.read_text(encoding="utf-8")
+          s = s.replace('<script src="./hydro-code-editor-layout-fix.js"></script>', '')
+          s = s.replace('<script src="./hydro-editor-input-repair.js"></script>', '')
+          p.write_text(s, encoding="utf-8")
+          PY_ASSET
+          test -s "$DEST/index.html"
+          test -s "$DEST/hydro-runtime-bridge.js"
+          test -s "$DEST/hydro-draw-renderer.js"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build Hydro Studio APK
+        run: gradle --no-daemon -p WebsiteAppSource :app:assembleDebug
+
+      - name: Upload Hydro Studio APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hydro-Studio-Android-APK
+          path: WebsiteAppSource/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
