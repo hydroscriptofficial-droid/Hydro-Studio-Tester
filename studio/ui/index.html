@@ -720,7 +720,7 @@ body {
       <div class="suggestion-title">Suggestions</div>
       <div class="suggest-item active"><span>ƒ</span> window()</div>
       <div class="suggest-item"><span>ƒ</span> canvas()</div>
-      <div class="suggest-item"><span>ƒ</span> draw()</div>
+      <div class="suggest-item"><span>ƒ</span> text()</div>
       <div class="suggest-item"><span>◇</span> import</div>
     </div>
 
@@ -870,7 +870,10 @@ function openTab(name) {
       "canvas(800, 600)",
       "",
       "// Create your project here",
-      'draw("Hello Hydro")',
+      'background("#080D1C")',
+      'color("#00D9FF")',
+      'text(80, 160, "Hello Hydro", "#FFFFFF", 48)',
+      "present()",
       ""
     ].join("\n"),
     "texture.hydro": "",
@@ -1031,7 +1034,10 @@ function openTab(name) {
   const commands = [
     ["window", "Function"],
     ["canvas", "Function"],
-    ["draw", "Function"],
+    ["background", "Function"],
+    ["color", "Function"],
+    ["text", "Function"],
+    ["present", "Function"],
     ["print", "Function"],
     ["import", "Keyword"],
     ["pkg", "Keyword"],
@@ -1324,7 +1330,7 @@ function openTab(name) {
     document.body.appendChild(popup);
 
     const commands = [
-        "print", "window", "canvas", "draw",
+        "print", "window", "canvas", "background", "color", "text", "present",
         "import", "pkg", "official",
         "if", "else", "for", "while",
         "function", "return",
